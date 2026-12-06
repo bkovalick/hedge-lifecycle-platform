@@ -1,9 +1,11 @@
-﻿
-namespace HedgeLifecyclePlatform.Core.Models
+﻿namespace HedgeLifecyclePlatform.Core.Models
 {
     public class OptionChain
     {
         public string Symbol { get; set; } = string.Empty;
+        public string Exchange { get; set; } = string.Empty;
+        public string Currency { get; set; } = string.Empty;
+        public decimal? UnderlyingPrice { get; set; }
         public DateTime AsOfDate { get; set; }
         public List<OptionContract> OptionContracts { get; set; } = new List<OptionContract>();
     }

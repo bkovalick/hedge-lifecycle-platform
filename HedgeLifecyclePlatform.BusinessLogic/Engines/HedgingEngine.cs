@@ -8,7 +8,7 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Engines
 {
     public abstract class HedgingEngine : IHedgingEngine
     {
-        private static ILog _log = LogCreator.GetLogger(typeof(RILAHedgingEngine));
+        private static ILog _log = LogCreator.GetLogger(typeof(HedgingEngine));
         private readonly ITrancheBuilder _trancheBuilder;
 
         public HedgingEngine(ITrancheBuilder trancheBuilder)
@@ -18,11 +18,10 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Engines
 
         public virtual HedgingEngineResult RunHedgingEngine(HedgingEngineContext context)
         {
-            return new HedgingEngineResult { };
-            //return new HedgingEngineResult
-            //{
-            //    Status = HedgingRunStatus.Succeeded
-            //};
+            return new HedgingEngineResult
+            {
+                Status = HedgingRunStatus.Succeeded
+            };
         }
     }
 }

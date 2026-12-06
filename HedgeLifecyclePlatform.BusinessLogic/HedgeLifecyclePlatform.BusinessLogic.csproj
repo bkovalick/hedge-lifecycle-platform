@@ -7,9 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Tranche\" />
     <Folder Include="Pricers\" />
-    <Folder Include="Providers\" />
   </ItemGroup>
 
   <ItemGroup>

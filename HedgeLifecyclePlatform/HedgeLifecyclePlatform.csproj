@@ -15,4 +15,10 @@
     <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\HedgeLifecyclePlatform.BusinessLogic\HedgeLifecyclePlatform.BusinessLogic.csproj" />
+    <ProjectReference Include="..\HedgeLifecyclePlatform.CompositionRoot\HedgeLifecyclePlatform.CompositionRoot.csproj" />
+    <ProjectReference Include="..\HedgeLifecyclePlatform.Core\HedgeLifecyclePlatform.Core.csproj" />
+  </ItemGroup>
+
 </Project>

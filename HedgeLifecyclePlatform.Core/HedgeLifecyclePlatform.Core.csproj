@@ -8,8 +8,6 @@
 
   <ItemGroup>
     <Folder Include="Interfaces\Pricers\" />
-    <Folder Include="Interfaces\Providers\" />
-    <Folder Include="Interfaces\Tranche\" />
   </ItemGroup>
 
   <ItemGroup>
