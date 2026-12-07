@@ -39,23 +39,18 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Tranche
                 var totalNotional = group.Sum(s => s.NotionalAmount);
                 if (totalNotional <= 0)
                 {
-                    _log.Warn($"Skipping tranche group due to negative notional. Index={key.Index}, Maturity={key.MaturityDate:yyyy-MM-dd}, TotalNotional={totalNotional}");
+                    _log.Warn($"Skipping tranche group due to non-positive notional. Index={key.Index}, Maturity={key.MaturityDate:yyyy-MM-dd}, TotalNotional={totalNotional}");
                     continue;
                 }
 
-                if (!closingSpots.ContainsKey(key.Index))
-                {
-                    _log.Error($"Closing spot missing for index '{key.Index}'. Cannot build tranche for this group.");
-                    throw new InvalidOperationException($"Missing closing spot missing for index '{key.Index}'.");
-                }
-
-                var refSpot = closingSpots[key.Index];
+                var trancheId = BuildTrancheId(key);
+                var initialSpot = ResolveInitialSpot(trancheId, group);
+                decimal? refSpot = closingSpots.TryGetValue(key.Index, out var close) ? close : null;
                 var marketIndex = key.Index;
                 var maturityDate = key.MaturityDate;
                 var effectiveDate = key.EffectiveDate;
                 var capRate = key.CapRate;
                 var bufferRate = key.BufferRate;
-                var trancheId = BuildTrancheId(key);
                 var years = Math.Max((maturityDate.Date - effectiveDate.Date).TotalDays / 365.25, 1.0 / 365.25);
                 var discountFactor = (decimal)Math.Pow((double)(1m + gaYield), years);
                 var bondCost = Math.Round(totalNotional / discountFactor, 2);
@@ -65,20 +60,45 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Tranche
                 {
                     TrancheId = trancheId,
                     Index = marketIndex,
+                    EffectiveDate = effectiveDate,
                     MaturityDate = maturityDate,
                     Notional = totalNotional,
+                    InitialSpot = initialSpot,
                     RefSpot = refSpot,
                     CapRate = capRate,
                     BufferRate = bufferRate,
-                    CapStrike = Math.Round(refSpot * (1 + capRate), 4),
-                    BufferStrike = Math.Round(refSpot * (1 + bufferRate), 4),
+                    CapStrike = Math.Round(initialSpot * (1 + capRate), 4),
+                    BufferStrike = Math.Round(initialSpot * (1 - bufferRate), 4),
                     BondCost = bondCost,
                     OptionBudget = optionBudget
-
                 };
                 tranches.Add(tranche);
             }
             return tranches;
+        }
+
+        /// <summary>
+        /// Every contract in a tranche was issued on the same index on the same date, so they must
+        /// share one initial spot. A missing or conflicting value is a data error: the strikes
+        /// cannot be set, so the run fails rather than hedging off a guess.
+        /// </summary>
+        private static decimal ResolveInitialSpot(string trancheId, IEnumerable<RILAContract> contracts)
+        {
+            var missing = contracts.Count(c => c.InitialSpot is null or <= 0m);
+            if (missing > 0)
+            {
+                _log.Error($"Tranche {trancheId}: {missing} contract(s) have no valid InitialSpot.");
+                throw new InvalidOperationException($"Tranche '{trancheId}' has {missing} contract(s) without a valid InitialSpot.");
+            }
+
+            var distinctSpots = contracts.Select(c => c.InitialSpot!.Value).Distinct().ToList();
+            if (distinctSpots.Count > 1)
+            {
+                _log.Error($"Tranche {trancheId}: conflicting InitialSpot values [{string.Join(", ", distinctSpots)}].");
+                throw new InvalidOperationException($"Tranche '{trancheId}' has conflicting InitialSpot values: {string.Join(", ", distinctSpots)}.");
+            }
+
+            return distinctSpots[0];
         }
 
         private static string BuildTrancheId(

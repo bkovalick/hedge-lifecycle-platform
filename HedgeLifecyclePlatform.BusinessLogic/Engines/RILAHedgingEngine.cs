@@ -62,15 +62,15 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Engines
                 Metrics = new HedgingEngineMetrics
                 {
                     InputContractCount = context.ExistingContracts.Count,
-                    InputTrancheCount = context.ExistingContracts.Count,
+                    InputTrancheCount = context.ExistingTranches.Count,
                     ActiveContractCount = context.ExistingContracts.Count(c => c.Active)
                 }
             };
 
             var existingTranches = context.ExistingTranches ?? new List<OptionTranche>();
-            var reuiltTranches = RebuildTranchesForActiveContracts(context);
-            reuiltTranches = RecheckHedgeForExistingContracts(context, reuiltTranches);
-            result.RebuiltTranches = reuiltTranches;
+            var rebuiltTranches = RebuildTranchesForActiveContracts(context);
+            RecheckHedgeForExistingContracts(context, rebuiltTranches, result);
+            result.RebuiltTranches = rebuiltTranches;
             result.ExistingTranches = existingTranches;
             result.Contracts = context.ExistingContracts;
             result.Messages.Add("Rebuilt tranche build complete");
@@ -100,59 +100,97 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Engines
             return rebuiltTranches;
         }
 
-        private readonly record struct TrancheKey(
-            string Index,
-            DateTime MaturityDate,
-            decimal? CapRate,
-            decimal? BufferRate,
-            decimal? RefSpot);
-
-        private static TrancheKey GetTrancheKey(OptionTranche tranche)
-        {
-            return new TrancheKey(
-                tranche.Index,
-                tranche.MaturityDate.Date,
-                tranche.CapRate,
-                tranche.BufferRate,
-                tranche.RefSpot);
-        }
-
-        private List<OptionTranche> RecheckHedgeForExistingContracts(
+        /// <summary>
+        /// Nets each rebuilt tranche against the prior run's tranche with the same TrancheId.
+        /// Prior tranches with no rebuilt counterpart are added back with Notional = 0 and
+        /// NettingNotional = -prior; the maturity date tells downstream whether that is an
+        /// unwind (surrenders) or an expiry.
+        /// </summary>
+        private void RecheckHedgeForExistingContracts(
             HedgingEngineContext context,
-            List<OptionTranche> rebuiltTranches)
+            List<OptionTranche> rebuiltTranches,
+            HedgingEngineResult result)
         {
             _log.Info("Step 2/2: Check notional change for rehedge.");
 
-            // Sum notionals per key so duplicate keys can't throw and are aggregated.
-            var previousByKey = context.ExistingTranches
-                .GroupBy(GetTrancheKey)
-                .ToDictionary(g => g.Key, g => g.Sum(t => t.Notional ?? 0m));
+            var unidentified = context.ExistingTranches.Count(t => string.IsNullOrWhiteSpace(t.TrancheId));
+            if (unidentified > 0)
+            {
+                var message = $"{unidentified} existing tranche(s) have no TrancheId and were excluded from netting.";
+                _log.Warn(message);
+                result.Warnings.Add(message);
+            }
 
-            var matchedKeys = new HashSet<TrancheKey>();
-            var unmatchedCount = 0;
+            var previousById = context.ExistingTranches
+                .Where(t => !string.IsNullOrWhiteSpace(t.TrancheId))
+                .GroupBy(t => t.TrancheId)
+                .ToDictionary(g => g.Key, g => g.ToList());
 
+            var newCount = 0;
             foreach (var tranche in rebuiltTranches)
             {
-                var key = GetTrancheKey(tranche);
-
-                if (previousByKey.TryGetValue(key, out var priorNotional))
+                var priorNotional = 0m;
+                if (previousById.Remove(tranche.TrancheId, out var priorRows))
                 {
-                    matchedKeys.Add(key);
+                    priorNotional = priorRows.Sum(t => t.Notional ?? 0m);
+                    WarnOnStrikeMismatch(tranche, priorRows, result);
                 }
                 else
                 {
-                    priorNotional = 0m;
-                    unmatchedCount++;
+                    newCount++;
                 }
 
                 tranche.NettingNotional = (tranche.Notional ?? 0m) - priorNotional;
             }
 
-            var droppedCount = previousByKey.Keys.Count(k => !matchedKeys.Contains(k));
-            _log.Info($"Step 2/2: complete. Rebuilt={rebuiltTranches.Count}, NewTranches={unmatchedCount}, " +
-                $"ExistingWithoutRebuild={droppedCount}");
+            // Prior tranches with no active contracts this run: emit a zero-notional row so the
+            // netting (0 - prior) reaches the trading system. Rows already flat yesterday are skipped
+            // so a closed tranche is reported once, not every day after.
+            var droppedCount = 0;
+            foreach (var (trancheId, priorRows) in previousById)
+            {
+                var priorNotional = priorRows.Sum(t => t.Notional ?? 0m);
+                if (priorNotional == 0m)
+                {
+                    continue;
+                }
 
-            return rebuiltTranches;
+                var entry = priorRows[0].Clone();
+                entry.Notional = 0m;
+                entry.NettingNotional = -priorNotional;
+                entry.IsActive = false;
+                rebuiltTranches.Add(entry);
+                droppedCount++;
+
+                _log.Info($"Tranche {trancheId} has no active contracts. Maturity={entry.MaturityDate:yyyy-MM-dd}, " +
+                    $"PriorNotional={priorNotional}, NettingNotional={entry.NettingNotional}");
+            }
+
+            _log.Info($"Step 2/2: complete. Rebuilt={rebuiltTranches.Count}, NewTranches={newCount}, " +
+                $"Dropped={droppedCount}");
+        }
+
+        /// <summary>
+        /// Strikes are fixed at issue, so a matched tranche whose initial spot differs from the
+        /// prior run's points at a data problem (or prior tranches built under older logic).
+        /// </summary>
+        private static void WarnOnStrikeMismatch(OptionTranche rebuilt, List<OptionTranche> priorRows, HedgingEngineResult result)
+        {
+            var mismatched = priorRows
+                .Where(p => p.InitialSpot.HasValue && p.InitialSpot != rebuilt.InitialSpot)
+                .Select(p => p.InitialSpot)
+                .Distinct()
+                .ToList();
+
+            if (mismatched.Count == 0)
+            {
+                return;
+            }
+
+            var message = $"Tranche {rebuilt.TrancheId}: rebuilt InitialSpot {rebuilt.InitialSpot} differs from prior " +
+                $"[{string.Join(", ", mismatched)}]. Strikes may not match the booked trade.";
+            _log.Warn(message);
+            result.Warnings.Add(message);
         }
     }
 }
