@@ -25,7 +25,7 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Tranche
             var contractGroupings = contracts
                 .Where(c => c.Active)
                 .GroupBy(s => (
-                    Index: s.Index.Trim().ToUpperInvariant(),
+                    Index: s.IndexCode.Trim().ToUpperInvariant(),
                     EffectiveDate: s.EffectiveDate.Date,
                     MaturityDate: s.MaturityDate.Date,
                     CapRate: s.CapRate ?? 0m,

@@ -232,7 +232,7 @@ namespace HedgeLifecyclePlatform.UnitTests.Engines
 
         private static RILAContract Contract(DateTime maturity, decimal notional) => new()
         {
-            Index = "SPX",
+            IndexCode = "SPX",
             EffectiveDate = IssueDate,
             MaturityDate = maturity,
             CapRate = 0.12m,

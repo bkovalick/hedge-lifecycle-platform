@@ -3,6 +3,7 @@ using HedgeLifecyclePlatform.Core;
 using HedgeLifecyclePlatform.Core.Models;
 using HedgeLifecyclePlatform.Core.Interfaces.Engines;
 using HedgeLifecyclePlatform.Core.Interfaces.Providers;
+using HedgeLifecyclePlatform.Core.Interfaces.Repositories;
 using HedgeLifecyclePlatform.Core.Interfaces.Orchestrators;
 
 namespace HedgeLifecyclePlatform.BusinessLogic.Orchestrators
@@ -13,16 +14,19 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Orchestrators
         private readonly Func<string, IHedgingEngine> _hedgingEngineFactory;
         private readonly IContractProvider _contractProvider;
         private readonly ITrancheProvider _trancheProvider;
+        private readonly IHedgingRunRepository _hedgingRunRepository;
 
         public PlatformOrchestrator(
             Func<string, IHedgingEngine> engineFactory,
             IContractProvider contractProvider,
-            ITrancheProvider trancheProvider)
+            ITrancheProvider trancheProvider,
+            IHedgingRunRepository hedgingRunRepository)
         {
             _hedgingEngineFactory = engineFactory;
             _contractProvider = contractProvider;
             _trancheProvider = trancheProvider;
             _log.Debug("PlatformOrchestrator created.");
+            _hedgingRunRepository = hedgingRunRepository;
         }
 
         public void Run()
@@ -67,6 +71,9 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Orchestrators
 
             var now = DateTime.Now;
 
+            var strategyType = HedgingStrategyType.RILA;
+            var prevBusinessDay = GetPreviousBusinessDay(now);
+            var latestRunId = _hedgingRunRepository.GetPriorRunId(prevBusinessDay, strategyType.ToString());
             return new HedgingEngineContext
             {
                 ConfigRequest = new HedgingRunConfigRequest
@@ -83,9 +90,13 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Orchestrators
                     ClosingSpots = new Dictionary<string, decimal>()
                 },
                 ExistingContracts = _contractProvider.GetContracts(now),
-                ExistingTranches = _trancheProvider.GetExistingTranches(1) // placeholder for now, need to call hedging run datagateway to get runid.
+                ExistingTranches = _trancheProvider.GetExistingTranches(latestRunId ?? 1)
             };
         }
 
+        private DateTime GetPreviousBusinessDay(DateTime runDate)
+        {
+            return runDate.AddDays(1);
+        }
     }
 }

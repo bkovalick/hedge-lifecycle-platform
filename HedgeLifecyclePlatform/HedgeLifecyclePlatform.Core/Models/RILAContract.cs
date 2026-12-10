@@ -5,7 +5,7 @@ namespace HedgeLifecyclePlatform.Core.Models
     {
         public string TrancheId { get; set; }
         public string Term { get; set; } = string.Empty;
-        public string Index { get; set; } = string.Empty;
+        public string IndexCode { get; set; } = string.Empty;
         public DateTime EffectiveDate { get; set; }
         public DateTime MaturityDate {  get; set; }
         public decimal? InitialSpot { get; set; }
