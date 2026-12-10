@@ -70,7 +70,8 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Tranche
                     CapStrike = Math.Round(initialSpot * (1 + capRate), 4),
                     BufferStrike = Math.Round(initialSpot * (1 - bufferRate), 4),
                     BondCost = bondCost,
-                    OptionBudget = optionBudget
+                    OptionBudget = optionBudget,
+                    ContractCount = group.Count()
                 };
                 tranches.Add(tranche);
             }

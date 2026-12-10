@@ -140,6 +140,7 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Engines
                     newCount++;
                 }
 
+                tranche.PriorNotional = priorNotional;
                 tranche.NettingNotional = (tranche.Notional ?? 0m) - priorNotional;
             }
 

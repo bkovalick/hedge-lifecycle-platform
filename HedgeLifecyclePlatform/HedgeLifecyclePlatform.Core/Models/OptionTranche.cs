@@ -27,6 +27,8 @@ namespace HedgeLifecyclePlatform.Core.Models
         public decimal? BufferStrike { get; set; }
         public decimal? BondCost { get; set; }
         public decimal? OptionBudget { get; set; }
+        public int ContractCount { get; set; }
+        public decimal? PriorNotional { get; set; }
         public decimal? NettingNotional { get; set; }
         public decimal? InsuranceSpread => Notional - BondCost - OptionBudget;
         public bool IsActive { get; set; } = true;

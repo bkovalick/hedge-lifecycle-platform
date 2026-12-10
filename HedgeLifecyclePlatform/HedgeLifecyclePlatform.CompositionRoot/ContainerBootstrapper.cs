@@ -1,5 +1,6 @@
 ﻿using Autofac;
 using HedgeLifecyclePlatform.Core.Repositories;
+using HedgeLifecyclePlatform.Data.HedgeLifecycle;
 using HedgeLifecyclePlatform.BusinessLogic.Engines;
 using HedgeLifecyclePlatform.Core.Interfaces.Engines;
 
@@ -17,6 +18,9 @@ namespace HedgeLifecyclePlatform.CompositionRoot
                 .AsImplementedInterfaces();
 
             builder.RegisterAssemblyTypes(typeof(ContractRepository).Assembly)
+                .AsImplementedInterfaces();
+
+            builder.RegisterAssemblyTypes(typeof(TrancheDataGateway).Assembly)
                 .AsImplementedInterfaces();
 
             builder.Register(ctx =>

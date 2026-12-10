@@ -4,6 +4,6 @@ namespace HedgeLifecyclePlatform.Core.Interfaces.Providers
 {
     public interface ITrancheProvider
     {
-        List<OptionTranche> GetExistingTranches(DateTime asOfDate);
+        List<OptionTranche> GetExistingTranches(int runId);
     }
 }

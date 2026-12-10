@@ -4,7 +4,7 @@ namespace HedgeLifecyclePlatform.Core.Interfaces.Repositories
 {
     public interface ITrancheRepository
     {
-        List<OptionTranche> GetTranches(DateTime asOfDate);
-        void SaveTranches(IEnumerable<OptionTranche> tranches);
+        List<OptionTranche> GetTranches(int runId);
+        void SaveTranches(int runId, List<OptionTranche> tranches);
     }
 }

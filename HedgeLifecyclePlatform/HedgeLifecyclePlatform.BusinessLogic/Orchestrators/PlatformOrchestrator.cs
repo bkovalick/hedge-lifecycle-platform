@@ -83,7 +83,7 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Orchestrators
                     ClosingSpots = new Dictionary<string, decimal>()
                 },
                 ExistingContracts = _contractProvider.GetContracts(now),
-                ExistingTranches = _trancheProvider.GetExistingTranches(now)
+                ExistingTranches = _trancheProvider.GetExistingTranches(1) // placeholder for now, need to call hedging run datagateway to get runid.
             };
         }
 

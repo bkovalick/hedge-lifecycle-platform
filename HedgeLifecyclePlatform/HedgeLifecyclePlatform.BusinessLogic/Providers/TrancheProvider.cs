@@ -16,10 +16,10 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Providers
             _trancheRepository = trancheRepository;
         }
 
-        public List<OptionTranche> GetExistingTranches(DateTime asOfDate)
+        public List<OptionTranche> GetExistingTranches(int runId)
         {
-            var tranches = _trancheRepository.GetTranches(asOfDate) ?? new List<OptionTranche>();
-            _log.Info($"Existing tranches loaded. AsOfDate={asOfDate:yyyy-MM-dd}, Count={tranches.Count}");
+            var tranches = _trancheRepository.GetTranches(runId) ?? new List<OptionTranche>();
+            _log.Info($"Existing tranches loaded. RunId={runId}, Count={tranches.Count}");
             return tranches;
         }
     }
