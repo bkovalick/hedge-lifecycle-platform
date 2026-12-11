@@ -20,13 +20,20 @@ namespace HedgeLifecyclePlatform.Data.HedgeLifecycle
 
         public List<MarketIndex> GetMarketIndexes()
         {
-            return GetFromDatabase<MarketIndex>(Sql, new { }).ToList();
+            var indexes = GetFromDatabase<MarketIndex>(Sql, new { }).ToList();
+            _log.Info($"Loaded {indexes.Count} records from MarketIndex");
+            return indexes;
         }
 
         public MarketIndex? GetMarketIndex(string indexCode)
         {
-            return GetSingleFromDatabase<MarketIndex?>($"{Sql} WHERE IndexCode = @indexCode",
+            var index = GetSingleFromDatabase<MarketIndex?>($"{Sql} WHERE IndexCode = @indexCode",
                 new { indexCode = indexCode.Trim().ToUpperInvariant() });
+            if (index is null)
+            {
+                _log.Warn($"Market index not found. IndexCode={indexCode}");
+            }
+            return index;
         }
     }
 }

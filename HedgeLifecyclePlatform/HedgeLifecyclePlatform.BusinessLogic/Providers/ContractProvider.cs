@@ -16,9 +16,9 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Providers
             _contractRepository = contractRepository;
         }
 
-        public List<RILAContract> GetContracts(DateTime asOfDate)
+        public List<Contract> GetContracts(DateTime asOfDate)
         {
-            var contracts = _contractRepository.GetContracts(asOfDate) ?? new List<RILAContract>();
+            var contracts = _contractRepository.GetContracts(asOfDate) ?? new List<Contract>();
             _log.Info($"Contracts loaded. AsOfDate={asOfDate:yyyy-MM-dd}, Count={contracts.Count}");
             return contracts;
         }

@@ -8,13 +8,13 @@ namespace HedgeLifecyclePlatform.Core.Repositories
     {
         private static ILog _log = LogCreator.GetLogger(typeof(ContractRepository));
 
-        public List<RILAContract> GetContracts(DateTime asOfDate)
+        public List<Contract> GetContracts(DateTime asOfDate)
         {
             _log.Info($"Loading contracts. AsOfDate={asOfDate:yyyy-MM-dd}");
 
             // TODO: replace with data access.
             _log.Warn("ContractRepository is not connected to a data source. Returning no contracts.");
-            return new List<RILAContract>();
+            return new List<Contract>();
         }
     }
 }

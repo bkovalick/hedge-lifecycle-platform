@@ -29,13 +29,13 @@ namespace HedgeLifecyclePlatform.Core.Models
     public class HedgingEngineContext
     {
         public HedgingRunConfigRequest ConfigRequest {  get; set; }
-        public List<RILAContract> ExistingContracts { get; set; }
+        public List<Contract> ExistingContracts { get; set; }
         public List<OptionTranche> ExistingTranches { get; set; }
 
         public HedgingEngineContext() 
         {
             ConfigRequest = new HedgingRunConfigRequest();
-            ExistingContracts = new List<RILAContract>();
+            ExistingContracts = new List<Contract>();
             ExistingTranches = new List<OptionTranche>();
         }
     }

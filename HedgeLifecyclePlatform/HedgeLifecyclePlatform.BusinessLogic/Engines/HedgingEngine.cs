@@ -18,6 +18,7 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Engines
 
         public virtual HedgingEngineResult RunHedgingEngine(HedgingEngineContext context)
         {
+            _log.Warn($"{GetType().Name} does not override RunHedgingEngine; no hedging was performed.");
             return new HedgingEngineResult
             {
                 Status = HedgingRunStatus.Succeeded

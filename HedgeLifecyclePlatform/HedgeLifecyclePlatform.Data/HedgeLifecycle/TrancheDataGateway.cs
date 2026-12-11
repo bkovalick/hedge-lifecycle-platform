@@ -24,13 +24,20 @@ namespace HedgeLifecyclePlatform.Data.HedgeLifecycle
         FROM [hedge].[Tranche] t
         WHERE EXISTS (SELECT 1 FROM [hedge].[TrancheSnapshot] s
                       WHERE s.TrancheId = t.TrancheId AND s.RunId = @runId)";
-            return GetFromDatabase<TrancheDefinition>(sql, new { runId }).ToList();
+
+            _log.Info($"Loading tranche definitions. RunId={runId}");
+            var definitions = GetFromDatabase<TrancheDefinition>(sql, new { runId }).ToList();
+            _log.Info($"Loaded {definitions.Count} records from Tranche");
+            return definitions;
         }
         
         public List<string> GetExistingTrancheIds(IEnumerable<string> trancheIds) 
         {
             const string sql = @"SELECT TrancheId FROM [hedge].[Tranche] WHERE TrancheId in @trancheIds";
-            return GetFromDatabase<string>(sql, new { trancheIds = trancheIds.Distinct().ToList() }).ToList();
+
+            var ids = GetFromDatabase<string>(sql, new { trancheIds = trancheIds.Distinct().ToList() }).ToList();
+            _log.Info($"Found {ids.Count} existing tranche ids");
+            return ids;
         }
 
         public void SaveTrancheDefinitions(List<TrancheDefinition> definitions)

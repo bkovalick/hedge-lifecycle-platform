@@ -23,7 +23,9 @@ namespace HedgeLifecyclePlatform.Data.HedgeLifecycle
                         WHERE RunId = @runId
                         ORDER BY Seq";
 
-            return GetFromDatabase<HedgingRunMessage>(sql, new { runId }).ToList();
+            var messages = GetFromDatabase<HedgingRunMessage>(sql, new { runId }).ToList();
+            _log.Info($"Loaded {messages.Count} records from HedgingRunMessage. RunId={runId}");
+            return messages;
         }
 
         public void SaveHedgingRunMessages(List<HedgingRunMessage> messages)

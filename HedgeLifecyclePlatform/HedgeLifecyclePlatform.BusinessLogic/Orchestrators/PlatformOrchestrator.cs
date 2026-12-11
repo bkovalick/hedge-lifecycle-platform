@@ -25,8 +25,8 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Orchestrators
             _hedgingEngineFactory = engineFactory;
             _contractProvider = contractProvider;
             _trancheProvider = trancheProvider;
-            _log.Debug("PlatformOrchestrator created.");
             _hedgingRunRepository = hedgingRunRepository;
+            _log.Debug("PlatformOrchestrator created.");
         }
 
         public void Run()
@@ -96,7 +96,7 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Orchestrators
 
         private DateTime GetPreviousBusinessDay(DateTime runDate)
         {
-            return runDate.AddDays(1);
+            return runDate.AddDays(-1);
         }
     }
 }

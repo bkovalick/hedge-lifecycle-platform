@@ -29,7 +29,10 @@ namespace HedgeLifecyclePlatform.Core.Repositories
             return snapshots.Select(s =>
             {
                 if (!definitions.TryGetValue(s.TrancheId, out var d))
+                {
+                    _log.Error($"Snapshot for run {runId} references unknown tranche '{s.TrancheId}'.");
                     throw new InvalidOperationException($"Snapshot for run {runId} references unknown tranche '{s.TrancheId}'.");
+                }
 
                 return new OptionTranche
                 {
@@ -59,6 +62,7 @@ namespace HedgeLifecyclePlatform.Core.Repositories
             var newDefinitions = tranches.Where(t => !existing.Contains(t.TrancheId))
                 .Select(t => ToDefinition(t, runId)).ToList();
             var snapshots = tranches.Select(t => ToSnapshot(t, runId)).ToList();
+            _log.Info($"Saving tranches. RunId={runId}, Tranches={tranches.Count}, NewDefinitions={newDefinitions.Count}");
 
             _trancheGateway.SaveTrancheDefinitions(newDefinitions);
             _snapshotGateway.SaveTrancheSnapshot(snapshots);

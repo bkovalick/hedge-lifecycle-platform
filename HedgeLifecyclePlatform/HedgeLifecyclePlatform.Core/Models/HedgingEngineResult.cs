@@ -25,7 +25,7 @@ namespace HedgeLifecyclePlatform.Core.Models
         public HedgingRunStatus Status { get; set; }
         public string Strategy {  get; set; }
         public HedgingRunConfigRequest ConfigRequest { get; set; }
-        public List<RILAContract> Contracts { get; set; }
+        public List<Contract> Contracts { get; set; }
         public List<OptionTranche> ExistingTranches { get; set; }
         public List<OptionTranche> RebuiltTranches { get; set; }
         public List<string> Warnings { get; set; }
@@ -38,7 +38,7 @@ namespace HedgeLifecyclePlatform.Core.Models
             RunId = Guid.NewGuid().ToString();
             Strategy = string.Empty;
             ConfigRequest = new HedgingRunConfigRequest();
-            Contracts = new List<RILAContract>();
+            Contracts = new List<Contract>();
             ExistingTranches = new List<OptionTranche>();
             RebuiltTranches = new List<OptionTranche>();
             Warnings = new List<string>();

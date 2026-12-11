@@ -211,9 +211,27 @@ namespace HedgeLifecyclePlatform.UnitTests.Engines
             Assert.Contains(result.Warnings, w => w.Contains("no TrancheId"));
         }
 
+        // ---- Contract types ----
+
+        [Fact]
+        public void UnsupportedContractType_IsSkippedWithWarning()
+        {
+            var rila = Contract(FutureMaturity, 1_000_000m);
+            var other = new OtherContract { IndexCode = "SPX", MaturityDate = FutureMaturity, NotionalAmount = 500_000m };
+
+            var result = Run([rila, other], prior: []);
+
+            var row = Assert.Single(result.RebuiltTranches);
+            Assert.Equal(1_000_000m, row.Notional);
+            Assert.Equal(HedgingRunStatus.SucceededWithWarnings, result.Status);
+            Assert.Contains(result.Warnings, w => w.Contains("OtherContract=1"));
+        }
+
+        private sealed class OtherContract : Contract { }
+
         // ---- Helpers ----
 
-        private HedgingEngineResult Run(List<RILAContract> contracts, List<OptionTranche> prior)
+        private HedgingEngineResult Run(List<Contract> contracts, List<OptionTranche> prior)
         {
             var context = new HedgingEngineContext
             {

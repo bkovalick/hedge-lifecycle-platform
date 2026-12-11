@@ -4,6 +4,6 @@ namespace HedgeLifecyclePlatform.Core.Interfaces.Providers
 {
     public interface IContractProvider
     {
-        List<RILAContract> GetContracts(DateTime asOfDate);
+        List<Contract> GetContracts(DateTime asOfDate);
     }
 }

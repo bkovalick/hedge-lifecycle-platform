@@ -34,7 +34,7 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Engines
             if(context.ExistingContracts == null)
             {
                 _log.Warn("ExistingContracts was null. Initializing empty contract list.");
-                context.ExistingContracts = new List<RILAContract>();  
+                context.ExistingContracts = new List<Contract>();  
             }
 
             if (context.ExistingTranches == null)
@@ -66,6 +66,8 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Engines
                     ActiveContractCount = context.ExistingContracts.Count(c => c.Active)
                 }
             };
+
+            WarnOnUnsupportedContracts(context, result);
 
             var existingTranches = context.ExistingTranches ?? new List<OptionTranche>();
             var rebuiltTranches = RebuildTranchesForActiveContracts(context);
@@ -169,6 +171,28 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Engines
 
             _log.Info($"Step 2/2: complete. Rebuilt={rebuiltTranches.Count}, NewTranches={newCount}, " +
                 $"Dropped={droppedCount}");
+        }
+
+        /// <summary>
+        /// The context holds the base Contract type, and this engine only hedges RILAContract.
+        /// Anything else is skipped by the tranche build, so flag it rather than drop it silently.
+        /// </summary>
+        private static void WarnOnUnsupportedContracts(HedgingEngineContext context, HedgingEngineResult result)
+        {
+            var unsupported = context.ExistingContracts
+                .Where(c => c is not RILAContract)
+                .GroupBy(c => c.GetType().Name)
+                .Select(g => $"{g.Key}={g.Count()}")
+                .ToList();
+
+            if (unsupported.Count == 0)
+            {
+                return;
+            }
+
+            var message = $"RILAHedgingEngine skipped contract(s) of unsupported type: {string.Join(", ", unsupported)}.";
+            _log.Warn(message);
+            result.Warnings.Add(message);
         }
 
         /// <summary>

@@ -15,7 +15,7 @@ namespace HedgeLifecyclePlatform.BusinessLogic.Tranche
         public List<OptionTranche> BuildActiveTranches(HedgingEngineContext context)
         {
             var runDate = context.ConfigRequest.RunDate;
-            var contracts = context.ExistingContracts;
+            var contracts = context.ExistingContracts.OfType<RILAContract>().ToList();
             var closingSpots = context.ConfigRequest.ClosingSpots;
             var gaYield = context.ConfigRequest.GeneralAccountYield;
             var targetSpreadRate = context.ConfigRequest.TargetSpreadRate;
