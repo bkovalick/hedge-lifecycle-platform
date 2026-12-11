@@ -21,13 +21,29 @@ namespace HedgeLifecyclePlatform.Core.Repositories
 
         public int? GetPriorRunId(DateTime runDate, string strategyType)
         {
-            _log.Info($"Get Prior RunId for date {runDate} and StrategyType {strategyType} ");
+            _log.Info($"Get Prior RunId for date {runDate} and StrategyType {strategyType}.");
             return _hedgingRunDataGateway.GetPriorRunId(runDate, strategyType);
         }
 
         public void SaveHedgingRun(List<HedgingRun> hedgingRuns)
         {
+            var firstEntry = hedgingRuns.FirstOrDefault();
+            _log.Info($"Saving hedging run for RunDate {firstEntry?.RunDate}, " +
+                $"StrategyType {firstEntry?.StrategyType} and " +
+                $"RunId {firstEntry?.RunId}.");
             _hedgingRunDataGateway.SaveHedgingRun(hedgingRuns);
+        }
+
+        public List<HedgingRunMessage> GetHedgingRunMessages(int runId)
+        {
+            _log.Info($"Get Hedging Run Messages {runId}.");
+            return _hedgingRunMessageDataGateway.GetHedgingRunMessages(runId);
+        }
+
+        public void SaveHedgingRunMessages(List<HedgingRunMessage> messages)
+        {
+            _log.Info($"Saving hedging run messages for RunId {messages.FirstOrDefault()?.RunId}.");
+            _hedgingRunMessageDataGateway.SaveHedgingRunMessages(messages);
         }
     }
 }
