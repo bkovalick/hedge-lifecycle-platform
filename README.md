@@ -6,8 +6,8 @@ A .NET 9 (C# 13) platform that manages the hedging lifecycle for RILA (Registere
 
 1. `PlatformOrchestrator` builds a `HedgingEngineContext`. This holds the run request, the existing contracts, and the existing tranches.
 2. The orchestrator resolves an `IHedgingEngine` for the strategy type. Today that is `RILAHedgingEngine`.
-3. **Step 1/2:** `TrancheBuilder` groups active contracts by index, effective date, maturity, cap rate, and buffer rate. For each group, it calculates the bond cost, the insurance spread, the option budget, and the cap and buffer strikes.
-4. **Step 2/2:** The engine matches rebuilt tranches to existing ones on a natural key (index, maturity, cap, buffer, reference spot). It sets `NettingNotional` to the difference.
+3. **Step 1/2:** `TrancheBuilder` groups active contracts by index, effective date, maturity, cap rate, and buffer rate. For each group, it calculates the bond cost, the insurance spread, the option budget, and the cap and buffer strikes. Strikes are fixed from the contracts' `InitialSpot` (the index level on the effective date), which must agree across the group. The run-date closing spot is stored on the tranche as `RefSpot` for valuation only.
+4. **Step 2/2:** The engine matches rebuilt tranches to existing ones on `TrancheId` (effective date, index, maturity, cap, buffer). It sets `NettingNotional` to the difference. Existing tranches with no active contracts left are added back to `RebuiltTranches` with `Notional` = 0 and `NettingNotional` = -prior notional; the maturity date tells downstream whether that is an unwind or an expiry.
 5. The engine returns a `HedgingEngineResult` with status, metrics, messages, and warnings.
 
 ## Solution layout
@@ -62,7 +62,8 @@ dotnet build
 ## Current status
 
 - The repository classes are stubs. They log a warning and return empty results until real data access is added.
-- `ClosingSpots` in the run request is not yet populated from `OptionDataProvider`. `TrancheBuilder` throws if an active contract's index has no closing spot.
+- `ClosingSpots` in the run request is not yet populated from `OptionDataProvider`. A missing closing spot leaves `RefSpot` null; it does not block the build.
+- `TrancheBuilder` throws if a tranche's contracts are missing `InitialSpot` or disagree on it.
 
 ## Conventions
 
